@@ -17,6 +17,7 @@
   const toast = document.getElementById("toast");
   const toastText = document.getElementById("toast-text");
   const confettiLayer = document.getElementById("confetti-layer");
+  const successOverlay = document.getElementById("success-overlay");
 
   let storageOK = true;
   const profileStore = loadProfileStore();
@@ -25,6 +26,7 @@
   let session = null;
   let toastTimer = null;
   let confettiTimer = null;
+  let successOverlayTimer = null;
   let modalReturnFocus = null;
   let pendingImport = null;
   let pendingNavigation = "learn";
@@ -329,6 +331,7 @@
   function navigate(nextView, options = {}) {
     if (!["learn", "review", "badges"].includes(nextView)) return;
     clearAutoAdvance();
+    clearSuccessOverlay();
     session = null;
     view = nextView;
     if (modal.open) closeModal();
@@ -662,6 +665,7 @@
   }
 
   function createSession(lesson, exercises, mode) {
+    clearSuccessOverlay();
     const progress = mode === "lesson" ? getProgress(lesson, true) : null;
     let startIndex = 0;
     if (progress && !progress.finished) {
@@ -896,16 +900,24 @@
     return "";
   }
 
-  function successCelebration(exercise) {
+  function successCelebration(exercise, fullscreen = false) {
     const profile = profileConfig();
     let hash = 0;
     for (const character of exercise.id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
     const variant = profile.animations[(hash + session.correctFirstTry) % profile.animations.length];
-    const positions = [
-      [-54, -34], [-30, -58], [4, -66], [42, -52], [62, -22], [54, 22], [-58, 18], [-38, 48]
-    ];
-    const pieces = positions.map(([x, y], index) => `<span class="success-piece" style="--x:${x}px;--y:${y}px;--r:${index * 47}deg;--d:${index * 35}ms"></span>`).join("");
-    return `<div class="success-celebration ${variant}" aria-hidden="true">${pieces}</div>`;
+    const positions = fullscreen
+      ? Array.from({ length: 42 }, (_, index) => {
+        const angle = index * (Math.PI * 2 / 42) + (hash % 17) * 0.02;
+        const xRadius = 32 + (index % 5) * 4;
+        const yRadius = 28 + (index % 7) * 3;
+        return [`${Math.cos(angle) * xRadius}vw`, `${Math.sin(angle) * yRadius}vh`, `${index * 41}deg`, `${(index % 9) * 45}ms`];
+      })
+      : [
+        [-54, -34, 0, 0], [-30, -58, 47, 35], [4, -66, 94, 70], [42, -52, 141, 105],
+        [62, -22, 188, 140], [54, 22, 235, 175], [-58, 18, 282, 210], [-38, 48, 329, 245]
+      ].map(([x, y, rotation, delay]) => [`${x}px`, `${y}px`, `${rotation}deg`, `${delay}ms`]);
+    const pieces = positions.map(([x, y, rotation, delay]) => `<span class="success-piece" style="--x:${x};--y:${y};--r:${rotation};--d:${delay}"></span>`).join("");
+    return `<div class="success-celebration ${variant} ${fullscreen ? "fullscreen" : ""}" aria-hidden="true">${pieces}</div>`;
   }
 
   function successCharacter() {
@@ -966,13 +978,33 @@
     return `<div class="success-character ${profile.id}-character" aria-hidden="true">${drawing}</div>`;
   }
 
+  function clearSuccessOverlay() {
+    clearTimeout(successOverlayTimer);
+    successOverlayTimer = null;
+    successOverlay.classList.remove("visible");
+    successOverlay.innerHTML = "";
+  }
+
+  function showFullscreenSuccess(exercise) {
+    clearSuccessOverlay();
+    successOverlay.className = `success-overlay ${profileConfig().id}`;
+    successOverlay.innerHTML = `
+      <div class="success-overlay-character">${successCharacter()}</div>
+      <div class="success-overlay-message">Bravo !</div>
+      ${successCelebration(exercise, true)}`;
+    requestAnimationFrame(() => {
+      if (successOverlay.innerHTML) successOverlay.classList.add("visible");
+    });
+    successOverlayTimer = setTimeout(clearSuccessOverlay, 2200);
+  }
+
   function renderFeedback(exercise) {
     if (session.status === "answering") return "";
     if (session.status === "wrong") {
       return `<div class="feedback-panel wrong" role="status"><span class="feedback-icon">${icon("x")}</span><div class="feedback-copy"><strong>Pas tout à fait !</strong><p>La bonne réponse est indiquée ci-dessous.</p><div class="answer-reveal">La bonne réponse : <span>${escapeHTML(personalize(correctAnswerText(exercise)))}</span></div><span class="auto-next-note">${icon("clock")}Suite dans 2 s</span></div></div>`;
     }
     const encouragement = ["Bravo !", "Excellent !", "Bien joué !"][Math.floor(Math.random() * 3)];
-    return `<div class="feedback-panel correct" role="status">${successCharacter()}${successCelebration(exercise)}<span class="feedback-icon">${icon("check")}</span><div class="feedback-copy"><strong>${encouragement}${session.lastXp > 0 ? ` +${session.lastXp} XP` : ""}</strong><p>Ta réponse est enregistrée.</p><span class="auto-next-note">${icon("clock")}Suite dans 2 s</span></div></div>`;
+    return `<div class="feedback-panel correct" role="status"><span class="feedback-icon">${icon("check")}</span><div class="feedback-copy"><strong>${encouragement}${session.lastXp > 0 ? ` +${session.lastXp} XP` : ""}</strong><p>Ta réponse est enregistrée.</p><span class="auto-next-note">${icon("clock")}Suite dans 2 s</span></div></div>`;
   }
 
   function correctAnswerText(exercise) {
@@ -1025,6 +1057,7 @@
     if (result === "correct") {
       recordWordResult(exercise.wordIds, "correct");
       if (session.attempts === 0) session.correctFirstTry += 1;
+      showFullscreenSuccess(exercise);
     }
 
     session.lastXp = xp;
@@ -1177,6 +1210,7 @@
   function nextExercise() {
     if (!session || !["correct", "wrong"].includes(session.status)) return;
     clearAutoAdvance();
+    clearSuccessOverlay();
     if (session.index >= session.exercises.length - 1) {
       showCompletion();
       return;
@@ -1229,6 +1263,7 @@
   function showCompletion() {
     if (!session) return;
     clearAutoAdvance();
+    clearSuccessOverlay();
     session.completionShown = true;
     const review = session.mode === "review";
     const progress = review ? null : getProgress(session.lesson);
@@ -1315,6 +1350,7 @@
     const profile = PROFILES.find((item) => item.id === id);
     if (!profile) return;
     clearAutoAdvance();
+    clearSuccessOverlay();
     session = null;
     view = "learn";
     profileStore.activeProfileId = id;
@@ -1456,6 +1492,7 @@
   }
 
   function openQuitConfirmation(nextView = "learn") {
+    clearSuccessOverlay();
     pendingNavigation = nextView;
     const progress = session?.mode === "lesson" ? getProgress(session.lesson) : null;
     const message = progress && progress.completed.length > 0

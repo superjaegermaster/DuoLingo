@@ -26,7 +26,7 @@ Puis ouuvre <http://127.0.0.1:5173>.
 - Un parcours en trois étapes : 50 leçons de vocabulaire, 50 leçons de petites phrases et 40 leçons de conversation.
 - Deux profils prêts à l’emploi, Eva et Clément, avec prénom personnalisé dans les dialogues, couleurs et animations distinctes.
 - Une correction dès la réponse : la bonne réponse est indiquée en cas d’erreur, puis la question suivante s’affiche automatiquement après 2 secondes.
-- Plusieurs petites animations de réussite, adaptées au profil et désactivables dans les réglages.
+- Des célébrations plein écran après chaque bonne réponse, adaptées au profil et réduites dans les réglages.
 - Une sauvegarde automatique après chaque exercice dans le stockage local du navigateur.
 - Une reprise de leçon au prochain exercice inachevé.
 - Un mode de révision, une boîte à mots et 24 badges.

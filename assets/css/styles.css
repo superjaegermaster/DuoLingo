@@ -2943,6 +2943,73 @@ main:focus {
   animation: lightning-pop 560ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
+.success-overlay {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 22px;
+  overflow: hidden;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.98) 0 22%, var(--profile-soft) 50%, rgba(255, 255, 255, 0.84) 100%);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.success-overlay.visible {
+  opacity: 1;
+}
+
+.success-overlay-character {
+  width: min(42vw, 48vh, 430px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  animation: fullscreen-character-in 620ms cubic-bezier(.18, 1.35, .32, 1) both;
+}
+
+.success-overlay-character .success-character {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  animation: none;
+  filter: drop-shadow(0 18px 14px rgba(43, 61, 88, 0.18));
+}
+
+.success-overlay-message {
+  color: var(--profile-dark);
+  font-size: clamp(38px, 6vw, 72px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1;
+  text-shadow: 0 3px 0 white;
+  animation: fullscreen-message-in 520ms 100ms cubic-bezier(.2, 1.5, .4, 1) both;
+}
+
+.success-overlay .success-celebration.fullscreen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.success-overlay .success-piece {
+  animation-duration: 1.55s;
+}
+
+@keyframes fullscreen-character-in {
+  from { opacity: 0; transform: translateY(35px) scale(.55) rotate(-5deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes fullscreen-message-in {
+  from { opacity: 0; transform: translateY(16px) scale(.7); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .lesson-save-note {
   display: flex;
   align-items: center;
@@ -4300,6 +4367,19 @@ main:focus {
 
   .vocabulary-actions .button {
     width: 100%;
+  }
+
+  .success-overlay {
+    gap: 18px;
+  }
+
+  .success-overlay-character {
+    width: min(72vw, 42vh, 340px);
+  }
+
+  .success-overlay-message {
+    font-size: clamp(38px, 12vw, 54px);
+    letter-spacing: -1.5px;
   }
 
   .exercise-helper {
